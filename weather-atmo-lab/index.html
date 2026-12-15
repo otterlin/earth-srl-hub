@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大氣分層、氣壓風系、鋒面與天氣圖判讀｜學生互動實驗室 × 排序遊戲 × 填圖錯題診斷</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:rgba(18,26,42,0.95); --text:#f8fafc; --muted:#94a3b8;
+      --blue:#38bdf8; --green:#4ade80; --pink:#f472b6; --teal:#2dd4bf; --amber:#facc15; --red:#ff3b5c;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:radial-gradient(circle at 50% 0%,#172554 0%,#0b1120 68%); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    header { background:rgba(10,15,28,0.96); border-bottom:1px solid rgba(255,255,255,0.12); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:1.15rem; color:#fff; }
+    header p { font-size:0.76rem; color:var(--muted); }
+    .bar { background:rgba(15,23,42,0.94); border-bottom:1px solid rgba(255,255,255,0.1); padding:9px 18px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mode-switch { display:inline-flex; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px; gap:4px; flex-wrap:wrap; }
+    .mode-btn { border:none; background:transparent; color:var(--muted); padding:7px 15px; border-radius:999px; font-size:0.86rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .mode-btn.act-exp { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .mode-btn.act-ord { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .mode-btn.act-lbl { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .student-bar { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px 10px; }
+    .student-bar input { background:transparent; border:none; color:#fff; outline:none; font-size:0.84rem; font-weight:700; }
+    .wrap { max-width:980px; margin:18px auto; padding:0 16px; }
+    .panel { display:none; background:var(--card); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:20px 22px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
+    .panel.active { display:block; }
+    .btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:9px; border:none; font-size:0.84rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn.primary { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+    .btn.green { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .btn.pink { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .btn.teal { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .btn.outline { background:rgba(255,255,255,0.08); color:#f8fafc; border:1px solid rgba(255,255,255,0.18); }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; justify-content:center; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:12px 0; }
+    .trial-box { background:rgba(255,255,255,0.04); border:1px solid rgba(74,222,128,0.35); border-radius:12px; padding:10px; text-align:center; }
+    .trial-box input { width:100%; background:#0b1120; border:1px solid rgba(255,255,255,0.22); border-radius:8px; color:#fff; font-size:1.1rem; font-weight:800; text-align:center; padding:6px; margin-top:6px; }
+    .kpi { background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px; text-align:center; }
+    .kpi .k-v { font-size:1.35rem; font-weight:800; margin-top:3px; color:var(--blue); }
+    .slots-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(10,15,28,0.75); border:1px dashed rgba(244,114,182,0.45); border-radius:12px; padding:12px; margin:10px 0; min-height:78px; }
+    .slot { flex:1 1 115px; min-height:62px; background:rgba(255,255,255,0.04); border:1.5px dashed rgba(148,163,184,0.4); border-radius:10px; padding:6px; text-align:center; cursor:pointer; }
+    .slot.filled { border-style:solid; border-color:var(--pink); background:rgba(236,72,153,0.15); }
+    .slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.2)!important; }
+    .slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.22)!important; }
+    .bank { display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin:10px 0; }
+    .chip { background:#1e293b; border:1.5px solid rgba(56,189,248,0.5); color:#fff; border-radius:9px; padding:7px 12px; font-size:0.84rem; font-weight:700; cursor:pointer; }
+    .chip:hover { border-color:var(--amber); }
+    .feedback { padding:11px 14px; border-radius:11px; margin:10px 0; font-size:0.86rem; line-height:1.5; display:none; }
+    .feedback.show { display:block; }
+    .feedback.ok { background:rgba(34,197,94,0.16); border:1px solid var(--green); color:#dcfce7; }
+    .feedback.err { background:rgba(239,68,68,0.16); border:1px solid var(--red); color:#fee2e2; }
+    .lbl-card { background:rgba(15,23,42,0.85); border:1px solid rgba(45,212,191,0.3); border-radius:14px; padding:12px; }
+    .lbl-slot { background:rgba(15,23,42,0.92); border:1.8px dashed rgba(45,212,191,0.6); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .lbl-slot.sel { border-style:solid; border-color:var(--amber); box-shadow:0 0 10px rgba(250,204,21,0.4); }
+    .lbl-slot.filled { border-style:solid; border-color:var(--teal); background:rgba(13,148,136,0.22); }
+    .lbl-slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.22)!important; }
+    .lbl-slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.24)!important; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,10,22,0.9); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .dash { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:18px; width:min(98vw,1080px); max-height:92vh; overflow-y:auto; padding:18px 20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+    th, td { padding:7px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+    th { background:rgba(30,41,59,0.9); color:#7dd3fc; }
+    @media (max-width:760px) { .grid-5,.grid-4,.grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="labTitle"></h1><p id="labSub"></p></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="openDashBtn" type="button">📊 全班統計與錯題人數看板</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="mode-switch">
+      <button class="mode-btn act-exp" data-mode="exp">📏 實驗五次登錄</button>
+      <button class="mode-btn" data-mode="order">🧠 科學路徑排序遊戲</button>
+      <button class="mode-btn" data-mode="label">🩻 8 格圖解填圖測驗</button>
+    </div>
+    <div class="student-bar">
+      <span>👤</span>
+      <input id="seatInput" style="width:66px;" placeholder="座號" maxlength="10" />
+      <input id="nameInput" style="width:108px;" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- MODE 1: 5-Trial Experiment Logger -->
+    <section class="panel active" id="panel-exp">
+      <h2 id="expTitle" style="color:var(--green);"></h2>
+      <p id="expDesc" style="font-size:0.86rem; color:var(--muted); margin-top:4px;"></p>
+      <div class="grid-5" id="expInputs"></div>
+      <div class="grid-4">
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">五次平均</div><div class="k-v" id="expAvg" style="color:var(--green);">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">標準差 SD</div><div class="k-v" id="expSd">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">第 5 － 第 1 次</div><div class="k-v" id="expDiff">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">趨勢判讀</div><div class="k-v" id="expHint" style="font-size:0.86rem;color:var(--amber);">輸入 5 次計算</div></div>
+      </div>
+      <div class="feedback" id="expMsg"></div>
+      <div class="btn-row">
+        <button class="btn green" id="uploadExpBtn" type="button">☁️ 上傳五次數據至全班看板</button>
+        <button class="btn outline" id="fillSampleBtn" type="button">🧪 填入範例數值</button>
+        <button class="btn outline" id="clearExpBtn" type="button">🧹 清空</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: 4-Stage Ordering Game -->
+    <section class="panel" id="panel-order">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="color:var(--pink);">🧠 科學流程／路徑排序大挑戰（3 關）</h2>
+        <button class="btn outline" id="ordOpenDashBtn" type="button" style="border-color:var(--pink); color:#fbcfe8;">📊 查看全班正確率</button>
+      </div>
+      <div class="grid-3" id="ordTabs"></div>
+      <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.3); border-radius:12px; padding:12px;">
+        <strong id="ordTitle" style="font-size:1rem; color:#fff;"></strong>
+        <p id="ordDesc" style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;"></p>
+        <div id="ordTrap" style="font-size:0.78rem; color:var(--amber); margin-top:4px;"></div>
+      </div>
+      <div class="slots-wrap" id="ordSlots"></div>
+      <div class="bank" id="ordBank"></div>
+      <div class="feedback" id="ordFb"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="ordCheckBtn" type="button">✅ 送出本關排序檢查</button>
+        <button class="btn outline" id="ordClearBtn" type="button">🧹 清空重排</button>
+        <button class="btn green" id="ordNextBtn" type="button" style="display:none;">➡️ 下一關</button>
+        <button class="btn primary" id="ordUploadBtn" type="button" style="display:none;">☁️ 送出 3 關成績至全班看板</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: 8-Blank Labeling Quiz -->
+    <section class="panel" id="panel-label">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 id="lblMainTitle" style="color:var(--teal);"></h2>
+        <button class="btn outline" id="lblOpenDashBtn" type="button" style="border-color:var(--teal); color:#99f6e4;">🚨 查看各題錯題人數統計</button>
+      </div>
+            <div class="lbl-card" style="margin:12px 0; padding:12px; background:linear-gradient(135deg,#082f49,#172554); border:1px solid rgba(56,189,248,0.45);">
+        <div style="font-size:0.86rem; font-weight:800; color:#7dd3fc; margin-bottom:8px; text-align:center;">🌦️ 大氣成分分層・高壓晴低壓雨 × 相對濕度・鋒面與颱風 8 格對照圖</div>
+        <svg viewBox="0 0 900 320" style="width:100%; height:auto; max-height:320px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="900" height="320" rx="14" fill="#091526"/>
+          <rect x="18" y="16" width="424" height="288" rx="12" fill="#0c2238" stroke="#38bdf8" stroke-width="2"/>
+          <text x="230" y="42" fill="#7dd3fc" font-size="14" font-weight="bold" text-anchor="middle">大氣組成、分層與氣壓風系（①～④）</text>
+          <rect x="34" y="56" width="392" height="52" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.6"/>
+          <circle cx="58" cy="82" r="13" fill="#2563eb"/><text x="58" y="87" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">①</text>
+          <text x="80" y="78" fill="#e0f2fe" font-size="12.2" font-weight="bold">大氣成分：氮 78%・氧 21%・氬 0.9%｜變動(水氣・CO₂)</text>
+          <text x="80" y="97" fill="#93c5fd" font-size="11">變動氣體比例雖少卻主導風雨天氣與溫室效應！</text>
+          <rect x="34" y="116" width="392" height="54" rx="10" fill="#312e81" stroke="#818cf8" stroke-width="1.8"/>
+          <circle cx="58" cy="143" r="13" fill="#4f46e5"/><text x="58" y="148" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">②</text>
+          <text x="80" y="139" fill="#e0e7ff" font-size="12.2" font-weight="bold">對流層(越上越冷・天氣層) vs 平流層(【臭氧】吸UV升溫)</text>
+          <text x="80" y="159" fill="#c7d2fe" font-size="11">依「溫度垂直變化」分四層：對流→平流→中氣→增溫</text>
+          <rect x="34" y="178" width="392" height="54" rx="10" fill="#422006" stroke="#facc15" stroke-width="1.8"/>
+          <circle cx="58" cy="205" r="13" fill="#ca8a04"/><text x="58" y="210" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">③</text>
+          <text x="80" y="201" fill="#fef08a" font-size="12.2" font-weight="bold">北半球地面高壓 H：【順時針向外吹】＋【下沉增溫晴】</text>
+          <text x="80" y="221" fill="#fde68a" font-size="11">下沉壓縮增溫、水氣難凝結 ➔ 晴朗乾燥好天氣！</text>
+          <rect x="34" y="240" width="392" height="54" rx="10" fill="#0f3d4c" stroke="#22d3ee" stroke-width="1.8"/>
+          <circle cx="58" cy="267" r="13" fill="#0891b2"/><text x="58" y="272" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">④</text>
+          <text x="80" y="263" fill="#cffafe" font-size="12.2" font-weight="bold">北半球地面低壓 L：【逆時針向內吹】＋【上升冷卻雨】</text>
+          <text x="80" y="283" fill="#a5f3fc" font-size="11">等壓線越密集 ➔ 氣壓梯度越大、風速越猛烈！</text>
+
+          <rect x="456" y="16" width="426" height="288" rx="12" fill="#10223d" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="669" y="42" fill="#5eead4" font-size="14" font-weight="bold" text-anchor="middle">相對濕度、鋒面與臺灣天氣（⑤～⑧）</text>
+          <rect x="472" y="56" width="394" height="54" rx="10" fill="#134e4a" stroke="#2dd4bf" stroke-width="1.6"/>
+          <circle cx="496" cy="83" r="13" fill="#0d9488"/><text x="496" y="88" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">⑤</text>
+          <text x="518" y="79" fill="#ccfbf1" font-size="12.2" font-weight="bold">相對濕度 ＝ (水氣÷飽和水氣)×100%｜膨脹降溫成雲</text>
+          <text x="518" y="99" fill="#99f6e4" font-size="11">達 100% 露點即凝結成小水滴（雲・霧・露）</text>
+          <rect x="472" y="118" width="394" height="52" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.6"/>
+          <circle cx="496" cy="144" r="13" fill="#2563eb"/><text x="496" y="149" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">⑥</text>
+          <text x="518" y="140" fill="#e0f2fe" font-size="12.2" font-weight="bold">冷鋒(藍三角・驟降溫陣雨) vs 暖鋒(紅半圓・鋒前細雨)</text>
+          <text x="518" y="159" fill="#93c5fd" font-size="11">冷鋒雨區在鋒面與鋒後；暖鋒雨區在鋒前廣大區域</text>
+          <rect x="472" y="178" width="394" height="54" rx="10" fill="#3b0764" stroke="#c084fc" stroke-width="1.8"/>
+          <circle cx="496" cy="205" r="13" fill="#9333ea"/><text x="496" y="210" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">⑦</text>
+          <text x="518" y="201" fill="#f3e8ff" font-size="12.2" font-weight="bold">滯留鋒(紅藍相間)：冷暖勢均力敵 ➔ 5～6 月【梅雨季】</text>
+          <text x="518" y="221" fill="#d8b4fe" font-size="11">鋒面徘徊臺灣上空帶來長時間豐沛水庫進帳與豪雨</text>
+          <rect x="472" y="240" width="394" height="54" rx="10" fill="#4c0519" stroke="#fb7185" stroke-width="1.8"/>
+          <circle cx="496" cy="267" r="13" fill="#e11d48"/><text x="496" y="272" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">⑧</text>
+          <text x="518" y="263" fill="#ffe4e6" font-size="12.2" font-weight="bold">颱風(強低壓逆時針)：能量＝暖海水水氣潛熱(登陸減弱)</text>
+          <text x="518" y="283" fill="#fda4af" font-size="11">颱風眼微下沉晴朗無風；眼牆風速與暴雨最劇烈！</text>
+        </svg>
+      </div>
+      <div class="grid-2">
+        <div class="lbl-card">
+          <strong id="lblLeftTitle" style="color:#99f6e4; display:block; margin-bottom:10px;"></strong>
+          <div id="lblLeftSlots"></div>
+        </div>
+        <div class="lbl-card">
+          <strong id="lblRightTitle" style="color:#7dd3fc; display:block; margin-bottom:10px;"></strong>
+          <div id="lblRightSlots"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#fde047; margin-top:6px;">🏷️ 名詞牌庫（點選標籤即可依序填入選中空格；點已填空格可收回）：</div>
+      <div class="bank" id="lblBank"></div>
+      <div class="feedback" id="lblFb"></div>
+      <div class="btn-row">
+        <button class="btn teal" id="lblCheckBtn" type="button">✅ 送出 8 格填圖批改</button>
+        <button class="btn primary" id="lblUploadBtn" type="button" style="display:none;">☁️ 送出至全班錯題人數統計</button>
+        <button class="btn outline" id="lblClearBtn" type="button">🧹 清空重填</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unified Class Dashboard Modal -->
+  <div class="modal-bg" id="dashModal">
+    <div class="dash">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="font-size:1.15rem;">📊 全班即時統計看板（實驗趨勢 × 路徑正確率 × 填圖錯題人數）</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn outline" id="dashRefreshBtn" type="button">⟳ 同步雲端</button>
+          <button class="btn outline" id="dashDemoBtn" type="button">🧪 預覽 20 人示範數據</button>
+          <button class="btn outline" id="dashCsvBtn" type="button">📥 匯出錯題 CSV</button>
+          <button class="btn outline" id="closeDashBtn" type="button" style="border-color:var(--red); color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start; margin-bottom:12px;" id="dashTabs">
+        <button class="btn primary" data-dt="label" type="button">🩻 填圖各題錯題人數</button>
+        <button class="btn outline" data-dt="order" type="button">🧠 排序測驗正確率</button>
+        <button class="btn outline" data-dt="exp" type="button">📏 實驗五次趨勢</button>
+      </div>
+      <div id="dashContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_CONFIG = {"unit_id": "earth9b-ch3-weather-atmo", "grade": "國中自然科學第六冊（九下地球科學・翰林版）", "chapter": "翰林九下第 3 章 多變的天氣｜大氣分層・氣壓與風・氣團鋒面與臺灣天氣圖", "title": "大氣分層、氣壓風系、鋒面與天氣圖判讀", "subtitle": "科技輔助自主學習四學模式公開授課完整套件", "comic_theme": "氣象主播大作戰：臭氧層護盾、高壓晴低壓雨與冷鋒梅雨颱風全判讀", "teacher_placeholder": "____________", "class_placeholder": "九年 ____ 班", "online_urls": {"portal": "https://otterlin.github.io/earth-srl-hub/weather-atmo-lesson-hub/", "lab": "https://otterlin.github.io/earth-srl-hub/weather-atmo-lab/"}, "learning_objectives": ["能說明大氣組成（固定氣體：氮 78%、氧 21%、氬 0.9%；變動氣體：水氣與 CO₂）與依【溫度垂直變化】劃分之四大層（【對流層】越往上越冷・天氣現象集中；【平流層】臭氧層吸紫外線越往上越熱・適合民航機；中氣層；增溫層）。", "能解析氣壓與風（【等壓線越密風速越大】；北半球受科氏力向右偏 ➔ 【地面高壓 H：順時針向外流出＋下沉增溫晴朗】、【地面低壓 L：逆時針向內流入＋上升冷卻成雲致雨】）及【相對濕度（水氣量/飽和水氣量×100%）與絕熱膨脹冷卻成雲】。", "能辨識【四大鋒面符號（冷鋒藍三角・暖鋒紅半圓・滯留鋒紅藍相間梅雨・囚錮鋒）】與臺灣四季天氣系統（春末梅雨滯留鋒、夏季午後對流雷陣雨與颱風、冬季蒙古大陸冷氣團東北季風與寒流）。"], "misconceptions": [{"myth": "大氣層越高離太陽越近，所以從地面往高空飛上去，氣溫會一路越變越高？", "truth": "經典溫度折線圖殺手！大氣垂直分層正因氣溫「降→升→降→升」折返才分 4 層：【對流層】受地面長波加熱，越往上越冷（約每升 1 km 降 6.5°C）；進入【平流層】因【臭氧層吸收紫外線】溫度才反轉越往上越熱！"}, {"myth": "高氣壓（H）氣壓比較高，所以空氣一定是由高空往上噴發，帶來狂風暴雨？", "truth": "剛好背反！北半球地面高氣壓中心是【高空空氣下沉壓下來】造成，空氣下沉壓縮增溫、水氣不易凝結 ➔ 天氣【晴朗乾燥】（地面順時針向外吹）；地面低氣壓（L）才是逆時針向內輻合【上升膨脹冷卻】➔ 【陰雨起雲】！"}, {"myth": "冷鋒過境一定會讓氣溫驟降、狂下大雨，而且雨勢永遠下在鋒面「前方」很遠處？", "truth": "記住冷暖鋒雨區口訣！冷空氣重而猛烈鑽到暖空氣下方，把暖空氣急抬成積雨雲 ➔ 冷鋒為短時強陣雨，雨區集中在【鋒面附近與鋒後】，過境後氣溫降、氣壓升、轉偏北風！暖鋒才是鋒前廣大綿綿細雨！"}], "four_learning_flow": [{"phase": "學生自學", "minutes": 5, "color": "#0284C7", "title": "氣象主播定標・高空為何越來越冷、平流層又變熱？", "student_action": "閱讀《氣象主播大作戰》彩漫，預測「玉山山頂為何比平地冷 20°C？」與「地面高壓和低壓誰會下雨？」並定標。", "teacher_action": "播放中央氣象署真實地面天氣圖與颱風衛星雲圖，引出大氣分層、氣壓風向與鋒面判讀系統。"}, {"phase": "組內共學", "minutes": 18, "color": "#16A34A", "title": "五組氣壓梯度（等壓線密疏）與地面風速實測探究", "student_action": "模擬並量測地面氣壓差由 2 → 4 → 6 → 8 → 10 hPa/100km 時對應的風速變化（6.0 → 12.0 → 18.0 → 24.0 → 30.0 m/s）上傳看板，歸納「等壓線越密 ➔ 氣壓梯度越大 ➔ 風速越強」與北半球高壓順外／低壓逆內法則！", "teacher_action": "巡視引導討論：颱風眼牆附近為何等壓線密如年輪風力最強，而颱風眼內反而下沉無風晴朗？"}, {"phase": "組間互學", "minutes": 12, "color": "#7C3AED", "title": "3 關大氣天氣排序 × 8 格大氣分層氣壓鋒面填圖", "student_action": "挑戰 3 關「大氣四層由下而上／水氣上升成雲致雨／冷鋒過境天氣變化」排序與 8 格填圖，跨組討論錯題。", "teacher_action": "投影「各題錯題人數」看板，重點狙擊「對流層 vs 平流層臭氧層」、「北半球 H 順外下沉晴 vs L 逆內上升雨」、「梅雨＝滯留鋒」。"}, {"phase": "教師導學", "minutes": 10, "color": "#D97706", "title": "高錯題收斂・實戰播報今日臺灣地面天氣圖", "student_action": "依據地面天氣圖上的 H／L 符號、等壓線疏密與鋒面位置，化身氣象主播預報臺灣明日風向、氣溫與降雨機率，完成課末自評。", "teacher_action": "統整九下 Ch3 大氣組成、分層、濕度成雲、氣壓風系與臺灣四季天氣！"}], "observation_dimensions": [{"title": "維度一：自主定標自學", "desc": "學生能說出對流層涵蓋幾乎所有天氣現象、平流層臭氧吸收紫外線等核心概念並定標。"}, {"title": "維度二：氣壓梯度探究共學", "desc": "小組完成 5 組氣壓梯度與風速實測上傳，能由天氣圖等壓線疏密正確判斷風力強弱。"}, {"title": "維度三：排序與 8 格填圖互學", "desc": "能準確區分北半球高壓（順外下沉晴）與低壓（逆內上升雨），並辨識冷暖滯留三類鋒面符號與天氣。"}, {"title": "維度四：臺灣四季天氣遷移", "desc": "能對應梅雨（滯留鋒）、颱風（強烈熱帶低壓・能量來自暖海水水氣潛熱）與寒流（冷氣團冷鋒）之成因。"}], "discussion_prompts": ["學生常混淆北半球高氣壓與低氣壓的「順／逆時針」及「上升／下沉氣流」，引入「右手定則（拇指表氣流上下、四指表旋轉）」後學習效果如何？", "透過「8 格填圖錯題看板」，學生對「上升空氣體積膨脹降溫 → 達露點飽和凝結成雲」的因果鏈掌握度如何？", "判讀颱風登陸前後結構時，學生是否清楚「颱風能量來自溫暖海面水氣凝結釋放潛熱，登陸後失水氣且受地形摩擦迅速減弱」？"], "experiment": {"name": "五組氣壓梯度（2→10 hPa/100km）之地面風速實測（m/s）", "unit_label": "m/s", "instruction": "觀測地面天氣圖上每百公里氣壓差為 2、4、6、8、10 hPa 時對應的風速（6.0 → 12.0 → 18.0 → 24.0 → 30.0 m/s）上傳看板，驗證等壓線越密集風力越猛烈（如強烈颱風眼牆）！", "sample_values": [6.0, 12.0, 18.0, 24.0, 30.0], "trend_hint": "等壓線越密 ➔ 水平氣壓梯度力越大 ➔ 風速越強！風由高壓吹向低壓，北半球受地球自轉偏向力偏右！"}, "ordering_stages": [{"id": "Q1", "shortName": "Q1 大氣四層由下而上", "title": "關卡 1 / 3｜🚀 氣象火箭衝出地球：由【地面 → 高空】排出大氣垂直分層 4 層順序（4 步）", "desc": "請依海拔高度由低到高，排出地球大氣四個垂直分層及其關鍵溫度變化與現象！", "trapNote": "⚠️ 必考劃分依據：大氣四層是依照【氣溫隨高度的垂直變化趨勢】（降 → 升 → 降 → 升）來劃分，絕非依氣壓！", "answer": ["atmo_tropo", "atmo_strato", "atmo_meso", "atmo_thermo"], "cards": [{"id": "atmo_tropo", "label": "☁️ 1. 【對流層（0～12 km）】：越往上【越冷】，集中絕大部分水氣與風雲雨雪等天氣現象！", "sub": "靠地面輻射加熱 ➔ 離地面越遠溫度越低（約每升 1 km 降 6.5°C）！"}, {"id": "atmo_strato", "label": "✈️ 2. 【平流層（12～50 km）】：含【臭氧層（O₃）】吸收紫外線 ➔ 越往上【越熱】！對流弱適合民航機！", "sub": "下冷上熱結構極穩定、水氣極少無劇烈雲雨，保護生物免受 UV 傷害！"}, {"id": "atmo_meso", "label": "☄️ 3. 【中氣層（50～85 km）】：缺乏臭氧 ➔ 越往上【再度變冷】，大氣最低溫處，流星多在此燃燒！", "sub": "高空極冷（可低至 -90°C），流星體摩擦空氣發光成流星！"}, {"id": "atmo_thermo", "label": "🌌 4. 【增溫層（85 km 以上）】：吸收極短波太陽高能輻射 ➔ 溫度劇升，含電離層反射無線電並見【極光】！", "sub": "空氣已極度稀薄，太空站軌道亦運行於此高度區間！"}], "explain": "對流層(降溫天氣) → 平流層(臭氧升溫飛機) → 中氣層(降溫流星) → 增溫層(升溫極光)！"}, {"id": "Q2", "shortName": "Q2 上升空氣成雲致雨", "title": "關卡 2 / 3｜🌧️ 一團地面暖濕空氣如何變成雷陣雨？排出「成雲致雨」4 步物理機制（4 步）", "desc": "請依熱力學因果順序，排出低氣壓或地形抬升形成雲朵並降下大雨的完整過程！", "trapNote": "💡 必考核心：水氣是看不見的氣體！雲、霧、白煙全都是水氣冷卻【凝結成小水滴或小冰晶】的結果！", "answer": ["cld_rise", "cld_expand", "cld_dew", "cld_rain"], "cards": [{"id": "cld_rise", "label": "⬆️ 【空氣塊受迫上升】：受地面低氣壓輻合、熱對流、鋒面抬升或迎風坡阻擋而向上抬升", "sub": "對照：背風坡空氣下沉壓縮增溫變乾燥（例：臺東焚風）！"}, {"id": "cld_expand", "label": "🎈 【高空氣壓變低 ➔ 體積膨脹降溫】：空氣塊向上爬升時外界壓力減小，體積膨脹作功導致自身溫度下降！", "sub": "絕熱膨脹冷卻＝成雲致雨最關鍵的降溫引擎！"}, {"id": "cld_dew", "label": "💧 【達露點飽和（相對濕度 100%）】：溫度降至飽和水氣量等於實際水氣量，水氣附著凝結核【凝結成小水滴／冰晶】成雲！", "sub": "氣溫越低，空氣能容納的「飽和水氣量」就越少！"}, {"id": "cld_rain", "label": "🌧️ 【小水滴碰撞長大降落】：雲中無數小水滴或冰晶不斷碰撞合併變重，上升氣流撐不住即落下形成雨或雪！", "sub": "若在迎風面已將水氣下乾，翻過山頭下沉便形成高溫乾燥「焚風」！"}], "explain": "空氣上升 → 高空低壓膨脹降溫 → 達露點飽和凝結成雲 → 水滴合併降落成雨！"}, {"id": "Q3", "shortName": "Q3 冷鋒過境與臺灣天氣", "title": "關卡 3 / 3｜❄️ 冬季一波強烈「冷鋒」橫掃臺灣：依時序排出過境前、中、後 4 階段（4 步）", "desc": "請將一道北方大陸冷氣團推動的冷鋒逼近臺灣、過境並離去的完整天氣演變排序！", "trapNote": "⚠️ 必考符號：冷鋒＝【藍色三角形】（尖端指前進方向）；暖鋒＝紅色半圓；滯留鋒＝紅藍交錯（臺灣 5～6 月梅雨季）！", "answer": ["cf_before", "cf_arrive", "cf_rain", "cf_after"], "cards": [{"id": "cf_before", "label": "☀️ 【冷鋒過境前】：臺灣仍受暖空氣控制，天氣偏暖和晴朗、吹偏南風、氣壓較低", "sub": "地圖上藍色三角形尖端正朝臺灣方向逼近中！"}, {"id": "cf_arrive", "label": "💨 【冷鋒壓境】：冷而密度大的冷空氣沿地面猛烈楔入暖空氣下方，劇烈抬升暖濕空氣！", "sub": "垂直發展形成高聳厚實的「積雨雲」！"}, {"id": "cf_rain", "label": "⛈️ 【過境時（鋒面與鋒後短時強降雨）】：風力驟增轉強偏北風、伴隨明顯陣雨或雷雨，氣溫急速下滑！", "sub": "與暖鋒「鋒前長時綿綿細雨」截然不同！"}, {"id": "cf_after", "label": "🥶 【冷鋒過境後】：由高壓冷氣團接管，氣壓【升高】、氣溫明顯偏低、水氣散去轉為乾冷晴朗！", "sub": "若冷暖氣團勢力相當停滯不前 ➔ 形成【滯留鋒】帶來 5～6 月連日梅雨！"}], "explain": "過境前暖晴低壓 → 冷空氣楔入急抬暖空氣 → 鋒面及鋒後驟降溫陣雨 → 過境後高壓乾冷！"}], "labeling_quiz": {"title": "大氣成分分層・氣壓風向・濕度成雲與鋒面颱風 8 格填圖測驗", "left_panel_title": "大氣組成、分層與氣壓風系（①～④）", "right_panel_title": "相對濕度、鋒面與臺灣天氣（⑤～⑧）", "items": [{"id": "atmo_gas", "num": "①", "label": "大氣成分：氮 78%・氧 21%・氬 0.9%｜變動氣體(水氣・CO₂)", "hint": "水氣與 CO₂ 雖比例小，卻是天氣變化與溫室效應主角！"}, {"id": "tropo_strato", "num": "②", "label": "對流層(越上越冷・天氣層) vs. 平流層(【臭氧層】吸 UV 越上越熱)", "hint": "依「溫度垂直變化」分四層：對流 → 平流 → 中氣 → 增溫！"}, {"id": "high_p", "num": "③", "label": "北半球地面高壓 H：【順時針向外吹】＋【下沉增溫 ➔ 晴朗乾燥】", "hint": "口訣：高(H)手下沉放晴朗、順手往外推！"}, {"id": "low_p", "num": "④", "label": "北半球地面低壓 L：【逆時針向內吹】＋【上升冷卻 ➔ 陰雨起雲】", "hint": "等壓線越密集 ➔ 氣壓梯度越大、風速越強！"}, {"id": "rel_hum", "num": "⑤", "label": "相對濕度 ＝ (實際水氣 ÷ 飽和水氣) × 100%（升溫降低・降溫升高）", "hint": "冷氣房降溫或空氣上升膨脹降溫 ➔ 容易達 100% 露點凝結！"}, {"id": "cold_warm_f", "num": "⑥", "label": "冷鋒(藍三角・驟雨降溫) vs. 暖鋒(紅半圓・鋒前綿綿細雨升溫)", "hint": "三角形與半圓突出方向代表鋒面的移動方向！"}, {"id": "stat_front", "num": "⑦", "label": "滯留鋒(紅藍相間)：冷暖勢均力敵 ➔ 臺灣 5～6 月【梅雨季】", "hint": "長期盤踞臺灣上空帶來連日豐沛雨水與致災豪雨！"}, {"id": "typhoon", "num": "⑧", "label": "颱風(強烈熱帶低壓・逆時針)：能量＝暖海水水氣潛熱(登陸減弱)", "hint": "颱風眼內為微弱下沉氣流（無風晴朗），眼牆風雨最劇烈！"}]}};
+    const STORAGE_API = 'srl_gas_api_url_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_EXP = 'srl_loc_exp_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_ORD = 'srl_loc_ord_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_LBL = 'srl_loc_lbl_' + (UNIT_CONFIG.unit_id || 'default');
+
+    let gasApiUrl = '';
+    let cloudData = { experiment:{records:[]}, pathway:{records:[]}, labeling:{records:[]} };
+    let dashTab = 'label';
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shuffle = a => { const x = a.slice(); for (let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+    const getLoc = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+    const saveLoc = (k, rec) => { const l = getLoc(k); l.unshift(rec); localStorage.setItem(k, JSON.stringify(l.slice(0, 100))); };
+
+    // Init Header & Mode Switch
+    document.getElementById('labTitle').textContent = `⚡ ${UNIT_CONFIG.title}｜互動實驗室`;
+    document.getElementById('labSub').textContent = `${UNIT_CONFIG.grade} • ${UNIT_CONFIG.chapter}`;
+    function setMode(m) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.className = 'mode-btn' + (b.dataset.mode === m ? (m==='exp'?' act-exp':(m==='order'?' act-ord':' act-lbl')) : '');
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${m}`));
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // --- MODE 1: Experiment ---
+    const expCfg = UNIT_CONFIG.experiment || { name:'實驗登錄', unit_label:'', instruction:'', sample_values:[10,9,8,7,6], trend_hint:'' };
+    document.getElementById('expTitle').textContent = `📏 ${expCfg.name}`;
+    document.getElementById('expDesc').textContent = expCfg.instruction;
+    document.getElementById('expInputs').innerHTML = [0,1,2,3,4].map(i => `<div class="trial-box"><label style="font-size:0.8rem;color:#bbf7d0;">第 ${i+1} 次 (${esc(expCfg.unit_label)})</label><input type="number" step="any" id="ev-${i}" placeholder="數值" /></div>`).join('');
+    const evInputs = [0,1,2,3,4].map(i => document.getElementById(`ev-${i}`));
+    function recalcExp() {
+      const vs = evInputs.map(el => parseFloat(el.value));
+      if (vs.every(v => !isNaN(v))) {
+        const avg = vs.reduce((a,b)=>a+b,0)/5;
+        const sd = Math.sqrt(vs.reduce((a,v)=>a+Math.pow(v-avg,2),0)/5);
+        const diff = vs[4] - vs[0];
+        document.getElementById('expAvg').textContent = `${avg.toFixed(1)} ${expCfg.unit_label}`;
+        document.getElementById('expSd').textContent = `±${sd.toFixed(1)}`;
+        document.getElementById('expDiff').textContent = `${diff>0?'+':''}${diff.toFixed(1)}`;
+        document.getElementById('expHint').textContent = expCfg.trend_hint || '已計算完成';
+      }
+    }
+    evInputs.forEach(el => el.addEventListener('input', recalcExp));
+    document.getElementById('fillSampleBtn').addEventListener('click', () => { (expCfg.sample_values||[240,225,212,200,190]).forEach((v,i)=>{ evInputs[i].value = v; }); recalcExp(); });
+    document.getElementById('clearExpBtn').addEventListener('click', () => { evInputs.forEach(e=>e.value=''); document.getElementById('expAvg').textContent='--'; });
+    document.getElementById('uploadExpBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const times = evInputs.map(el => parseFloat(el.value));
+      const msg = document.getElementById('expMsg');
+      if (!name || times.some(isNaN)) { msg.className='feedback err show'; msg.textContent='⚠️ 請填妥姓名與全部 5 次數值！'; return; }
+      const avg = Number((times.reduce((a,b)=>a+b,0)/5).toFixed(1)), diff51 = Number((times[4]-times[0]).toFixed(1));
+      const rec = { seat, name, modeLabel: expCfg.name, times, avg, diff51 };
+      saveLoc(LKEY_EXP, rec);
+      if (gasApiUrl) {
+        try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...rec, mode:'experiment' }) }); } catch(_) {}
+      }
+      msg.className='feedback ok show'; msg.textContent=`✅ ${name} 的五次實驗數據（平均 ${avg} ${expCfg.unit_label}）已送出！`;
+    });
+
+    // --- MODE 2: Ordering Game (4 Stages) ---
+    const STAGES = UNIT_CONFIG.ordering_stages || [];
+    let ordIdx = 0, ordBanks = STAGES.map(s => shuffle(s.cards)), ordPlaced = STAGES.map(s => new Array(s.answer.length).fill(null));
+    let ordChecked = STAGES.map(() => false), ordFirst = STAGES.map(() => null), ordStart = Date.now();
+    function renderOrder() {
+      const st = STAGES[ordIdx]; if (!st) return;
+      const cmap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+      document.getElementById('ordTabs').innerHTML = STAGES.map((s,i) => {
+        const icon = ordFirst[i]===true?'✅':(ordFirst[i]===false?'❌':(i===ordIdx?'🔵':'⚪'));
+        return `<button class="btn ${i===ordIdx?'pink':'outline'}" data-os="${i}" type="button" style="justify-content:space-between;"><span>${esc(s.shortName)}</span><span>${icon}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => { ordIdx = Number(b.dataset.os); renderOrder(); }));
+      document.getElementById('ordTitle').textContent = st.title;
+      document.getElementById('ordDesc').textContent = st.desc;
+      document.getElementById('ordTrap').textContent = st.trapNote || '';
+      const pl = ordPlaced[ordIdx], chk = ordChecked[ordIdx];
+      document.getElementById('ordSlots').innerHTML = pl.map((cid, i) => {
+        const c = cid ? cmap[cid] : null;
+        const cls = 'slot' + (c?' filled':'') + (chk?(cid===st.answer[i]?' ok':' err'):'');
+        return `${i>0?'<span style="color:var(--pink);font-weight:900;">➔</span>':''}<div class="${cls}" data-rm="${i}"><div style="font-size:0.7rem;color:var(--muted);">步驟 ${i+1}</div><div style="font-weight:800;font-size:0.84rem;">${c?esc(c.label):'點下方卡片'}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-rm]').forEach(el => el.addEventListener('click', () => { pl[Number(el.dataset.rm)] = null; ordChecked[ordIdx] = false; renderOrder(); }));
+      const used = new Set(pl.filter(Boolean));
+      document.getElementById('ordBank').innerHTML = ordBanks[ordIdx].filter(c => !used.has(c.id)).map(c =>
+        `<button class="chip" data-add="${c.id}" type="button">${esc(c.label)}<div style="font-size:0.7rem;color:var(--muted);">${esc(c.sub||'')}</div></button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">卡片已全部填入空格！</span>';
+      document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+        const ei = pl.indexOf(null); if (ei >= 0) { pl[ei] = b.dataset.add; ordChecked[ordIdx] = false; renderOrder(); }
+      }));
+      const fb = document.getElementById('ordFb');
+      if (chk) {
+        const ok = pl.every((id, i) => id === st.answer[i]);
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        fb.innerHTML = (ok ? '<strong>🎉 本關排序完全正確！</strong> ' : '<strong>❌ 部分順序有誤！</strong> ') + `<br/>💡 解析：${esc(st.explain)}`;
+      } else fb.className = 'feedback';
+      document.getElementById('ordNextBtn').style.display = (chk && ordIdx < STAGES.length - 1) ? 'inline-flex' : 'none';
+      document.getElementById('ordUploadBtn').style.display = ordFirst.every(v => v !== null) ? 'inline-flex' : 'none';
+    }
+    document.getElementById('ordCheckBtn').addEventListener('click', () => {
+      const st = STAGES[ordIdx], pl = ordPlaced[ordIdx];
+      if (pl.some(v => v === null)) { const fb=document.getElementById('ordFb'); fb.className='feedback show err'; fb.textContent='⚠️ 請將全部空格排滿再送出檢查！'; return; }
+      const ok = pl.every((id, i) => id === st.answer[i]);
+      ordChecked[ordIdx] = true;
+      if (ordFirst[ordIdx] === null) ordFirst[ordIdx] = ok;
+      renderOrder();
+    });
+    document.getElementById('ordClearBtn').addEventListener('click', () => { ordPlaced[ordIdx] = new Array(STAGES[ordIdx].answer.length).fill(null); ordChecked[ordIdx] = false; renderOrder(); });
+    document.getElementById('ordNextBtn').addEventListener('click', () => { if (ordIdx < STAGES.length - 1) { ordIdx++; renderOrder(); } });
+    document.getElementById('ordUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('ordFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = ordFirst.map(Boolean), cc = results.filter(Boolean).length, acc = Math.round((cc / STAGES.length) * 100);
+      const mis = STAGES.filter((_,i)=>!results[i]).map(s=>s.shortName).join('、') || '✨ 全對';
+      const rec = { seat, name, results, correctCount: cc, accuracy: acc, durationSec: Math.floor((Date.now()-ordStart)/1000), misconception: mis };
+      saveLoc(LKEY_ORD, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'pathway', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的排序測驗（${cc}/${STAGES.length} 題正確，${acc}%）已送出至全班看板！`;
+    });
+
+    // --- MODE 3: 8-Blank Labeling Quiz (With Wrong-Count Analytics) ---
+    const LCFG = UNIT_CONFIG.labeling_quiz || { title:'8 格填圖測驗', items:[] };
+    const LITEMS = LCFG.items || [];
+    const LMAP = Object.fromEntries(LITEMS.map(it => [it.id, it]));
+    let lblBank = shuffle(LITEMS), lblPlaced = new Array(LITEMS.length).fill(null), lblSel = 0, lblChecked = false, lblFirst = null, lblStart = Date.now();
+    document.getElementById('lblMainTitle').textContent = `🩻 ${LCFG.title}`;
+    document.getElementById('lblLeftTitle').textContent = LCFG.left_panel_title || '區塊一（①～③ ＋ ⑦）';
+    document.getElementById('lblRightTitle').textContent = LCFG.right_panel_title || '區塊二（④～⑥ ＋ ⑧）';
+
+    function renderLabelQuiz() {
+      const makeSlotHtml = idx => {
+        const it = LITEMS[idx]; if (!it) return '';
+        const pid = lblPlaced[idx], pObj = pid ? LMAP[pid] : null;
+        const ok = lblChecked && pid === it.id, err = lblChecked && pid !== it.id;
+        const cls = 'lbl-slot' + (pObj?' filled':'') + (idx===lblSel&&!lblChecked?' sel':'') + (ok?' ok':'') + (err?' err':'');
+        return `<div class="${cls}" data-ls="${idx}"><div><strong style="color:#5eead4;">${esc(it.num)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(it.hint)})</span></div><div style="text-align:right;"><strong style="color:#fff;">${pObj?esc(pObj.label):'點擊填入'}</strong>${err?`<div style="font-size:0.7rem;color:#fde047;">正解：${esc(it.label)}</div>`:''}</div></div>`;
+      };
+      document.getElementById('lblLeftSlots').innerHTML = [0,1,2,6].map(makeSlotHtml).join('');
+      document.getElementById('lblRightSlots').innerHTML = [3,4,5,7].map(makeSlotHtml).join('');
+      document.querySelectorAll('[data-ls]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.ls);
+        if (lblPlaced[i]) { lblPlaced[i] = null; lblSel = i; lblChecked = false; } else { lblSel = i; }
+        renderLabelQuiz();
+      }));
+      const used = new Set(lblPlaced.filter(Boolean));
+      document.getElementById('lblBank').innerHTML = lblBank.filter(it => !used.has(it.id)).map(it =>
+        `<button class="chip" data-lc="${it.id}" type="button">${esc(it.label)}</button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">全部 8 張標籤已填入，請點「✅ 送出 8 格填圖批改」！</span>';
+      document.querySelectorAll('[data-lc]').forEach(b => b.addEventListener('click', () => {
+        const target = (lblSel >= 0 && !lblPlaced[lblSel]) ? lblSel : lblPlaced.indexOf(null);
+        if (target >= 0) { lblPlaced[target] = b.dataset.lc; lblChecked = false; const nx = lblPlaced.indexOf(null); lblSel = nx >= 0 ? nx : -1; renderLabelQuiz(); }
+      }));
+    }
+    document.getElementById('lblCheckBtn').addEventListener('click', () => {
+      const fb = document.getElementById('lblFb');
+      if (lblPlaced.some(v => v === null)) { fb.className='feedback show err'; fb.textContent='⚠️ 請將全部 8 格填完再批改！'; return; }
+      lblChecked = true;
+      const res = LITEMS.map((it, i) => lblPlaced[i] === it.id);
+      if (!lblFirst) lblFirst = res;
+      const cc = res.filter(Boolean).length, wc = res.length - cc;
+      const missed = LITEMS.filter((_,i)=>!res[i]).map(it=>it.short).join('、');
+      fb.className = 'feedback show ' + (wc === 0 ? 'ok' : 'err');
+      fb.innerHTML = wc === 0 ? '<strong>🎉 全部 8 格完全正確（100 分）！</strong> 請點擊送出匯入全班看板！' : `<strong>📋 批改完成：答對 ${cc}/8 格，錯 ${wc} 題（${esc(missed)}）</strong>，紅框處已顯示正確答案！`;
+      document.getElementById('lblUploadBtn').style.display = 'inline-flex';
+      renderLabelQuiz();
+    });
+    document.getElementById('lblClearBtn').addEventListener('click', () => { lblPlaced.fill(null); lblSel=0; lblChecked=false; lblFirst=null; document.getElementById('lblFb').className='feedback'; document.getElementById('lblUploadBtn').style.display='none'; renderLabelQuiz(); });
+    document.getElementById('lblUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('lblFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = lblFirst.slice(0, 8), cc = results.filter(Boolean).length, wc = 8 - cc, score = Number(((cc/8)*100).toFixed(1));
+      const wrongSummary = wc ? '錯：' + LITEMS.filter((_,i)=>!results[i]).map(it=>it.short).join('、') : '✨ 8格全對';
+      const rec = { seat, name, results, correctCount: cc, wrongCount: wc, score, durationSec: Math.floor((Date.now()-lblStart)/1000), wrongSummary };
+      saveLoc(LKEY_LBL, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'labeling', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的填圖成績（答對 ${cc}/8、錯 ${wc} 題）已計入全班錯題人數統計！`;
+    });
+
+    // --- Unified Class Dashboard Modal ---
+    async function syncCloud() {
+      if (!gasApiUrl) { renderDash(); return; }
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const d = await (await fetch(`${gasApiUrl}${sep}type=admin_summary&_t=${Date.now()}`, { redirect:'follow' })).json();
+        if (d.ok) cloudData = d;
+      } catch(_) {}
+      renderDash();
+    }
+    const getList = (key, locKey) => (cloudData[key] && cloudData[key].records && cloudData[key].records.length) ? cloudData[key].records : getLoc(locKey);
+    function renderDash() {
+      document.querySelectorAll('#dashTabs button').forEach(b => b.className = 'btn ' + (b.dataset.dt===dashTab?'primary':'outline'));
+      const box = document.getElementById('dashContent');
+      if (dashTab === 'label') {
+        const list = getList('labeling', LKEY_LBL), n = list.length;
+        const wc = [0,0,0,0,0,0,0,0], wNames = [[],[],[],[],[],[],[],[]];
+        list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok){ wc[i]++; wNames[i].push(r.name); } }));
+        const ranked = LITEMS.map((it,i)=>({ it, w:wc[i], pct:n?Math.round((wc[i]/n)*100):0, names:wNames[i] })).sort((a,b)=>b.w-a.w);
+        box.innerHTML = `<div class="grid-4"><div class="kpi"><div>作答人數</div><div class="k-v" style="color:var(--teal);">${n} 人</div></div><div class="kpi"><div>平均得分</div><div class="k-v" style="color:var(--green);">${n?(list.reduce((a,r)=>a+Number(r.score||0),0)/n).toFixed(1):'--'} 分</div></div><div class="kpi"><div>🚨 錯題最多</div><div class="k-v" style="color:#ff7b93;font-size:1rem;">${ranked[0]&&ranked[0].w>0?`${ranked[0].it.short}(錯${ranked[0].w}人)`:'無錯題'}</div></div><div class="kpi"><div>8 格全對</div><div class="k-v">${list.filter(r=>r.wrongCount===0).length} 人</div></div></div>` +
+          `<div class="grid-2">${ranked.map(x=>`<div style="background:rgba(30,41,59,0.85);border-left:4px solid ${x.pct>=30?'#ff3b5c':(x.pct>=15?'#facc15':'#4ade80')};border-radius:9px;padding:8px 10px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;"><strong>${esc(x.it.short)}</strong><strong>錯 ${x.w} 人 (${x.pct}%)</strong></div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">答錯名單：${x.names.length?esc(x.names.join('、')):'全員答對！'}</div></div>`).join('')}</div>` +
+          (n ? `<table><thead><tr><th>座號</th><th>姓名</th>${LITEMS.map(it=>`<th>${it.num}</th>`).join('')}<th>錯題數</th><th>得分</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).slice(0,8).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:#ff7b93;font-weight:800;">錯${r.wrongCount}題</td><td>${r.score}</td></tr>`).join('')}</tbody></table>` : '');
+      } else if (dashTab === 'order') {
+        const list = getList('pathway', LKEY_ORD), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th>${STAGES.map(s=>`<th>${esc(s.shortName)}</th>`).join('')}<th>正確率</th><th>診斷</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:var(--pink);font-weight:800;">${r.accuracy}%</td><td>${esc(r.misconception)}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無排序測驗紀錄，可點上方「🧪 預覽 20 人示範數據」。</p>';
+      } else {
+        const list = getList('experiment', LKEY_EXP), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th><th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th><th>平均</th><th>第5-第1</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.times||[]).map(t=>`<td>${t}</td>`).join('')}<td style="color:var(--green);font-weight:800;">${r.avg}</td><td>${r.diff51}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無實驗數據。</p>';
+      }
+    }
+
+    function openDash(t) { dashTab = t || dashTab; document.getElementById('dashModal').classList.add('open'); syncCloud(); }
+    document.getElementById('openDashBtn').addEventListener('click', () => openDash());
+    document.getElementById('ordOpenDashBtn').addEventListener('click', () => openDash('order'));
+    document.getElementById('lblOpenDashBtn').addEventListener('click', () => openDash('label'));
+    document.getElementById('closeDashBtn').addEventListener('click', () => document.getElementById('dashModal').classList.remove('open'));
+    document.querySelectorAll('#dashTabs button').forEach(b => b.addEventListener('click', () => { dashTab = b.dataset.dt; renderDash(); }));
+    document.getElementById('dashRefreshBtn').addEventListener('click', syncCloud);
+    document.getElementById('dashDemoBtn').addEventListener('click', () => {
+      const names = ['陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰','許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇'];
+      cloudData.labeling.records = names.map((nm,i)=>{ const r=[i%10!==0,i%7!==1,i%5!==2,i%4!==0,i%3!==1,i%3!==2,i%4!==1,i%4!==1]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, wrongCount:8-cc, score:Number(((cc/8)*100).toFixed(1)) }; });
+      cloudData.pathway.records = names.map((nm,i)=>{ const r=[i%6!==0,i%8!==1,i%4!==2,i%3!==0]; const r3=r.slice(0,3); const cc=r3.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r3, correctCount:cc, accuracy:Math.round((cc/3)*100), misconception:cc===4?'✨全對':'部分順序有誤' }; });
+      cloudData.experiment.records = names.map((nm,i)=>{ const sv=expCfg.sample_values||[240,225,212,200,190]; const ts=sv.map(v=>Math.round(v+(i%5)*6)); const avg=Number((ts.reduce((a,b)=>a+b,0)/5).toFixed(1)); return { seat:`${i+1}號`, name:nm, times:ts, avg, diff51:ts[4]-ts[0] }; });
+      renderDash();
+    });
+    document.getElementById('dashCsvBtn').addEventListener('click', () => {
+      const list = getList('labeling', LKEY_LBL); if (!list.length) return;
+      const wc = [0,0,0,0,0,0,0,0]; list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok) wc[i]++; }));
+      const rows = ['題號部位,錯題人數,錯誤率(%)', ...LITEMS.map((it,i)=>`${it.short},${wc[i]},${((wc[i]/list.length)*100).toFixed(1)}%`), '', '座號,姓名,錯題數,得分', ...list.map(r=>`${r.seat},${r.name},${r.wrongCount},${r.score}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'})); a.download = `${UNIT_CONFIG.title}_錯題人數統計.csv`; a.click();
+    });
+
+    // Boot
+    const ps = new URLSearchParams(window.location.search);
+    if (ps.get('api') && ps.get('api').startsWith('https://script.google.com/')) { gasApiUrl = ps.get('api').trim(); localStorage.setItem(STORAGE_API, gasApiUrl); }
+    else gasApiUrl = (localStorage.getItem(STORAGE_API) || '').trim();
+    renderOrder(); renderLabelQuiz();
+    if (['exp','order','label'].includes(ps.get('mode'))) setMode(ps.get('mode'));
+  </script>
+
+<footer id="site-author-footer" style="margin-top:28px; padding:14px 18px; text-align:center; font-size:0.84rem; color:#94a3b8; border-top:1px solid rgba(148,163,184,0.22); background:rgba(10,16,30,0.78); font-family:'Segoe UI','PingFang TC','Microsoft JhengHei',sans-serif;">作者：臺中市大雅國中林永祥老師｜信箱：<a href="mailto:9502@tyjh.tc.edu.tw" style="color:#7dd3fc; text-decoration:none; font-weight:700;">9502@tyjh.tc.edu.tw</a></footer>
+</body>
+</html>
